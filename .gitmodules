@@ -1,0 +1,6 @@
+[submodule "third_party/serv"]
+	path = third_party/serv
+	url = https://github.com/olofk/serv.git
+[submodule "third_party/vlog_tb_utils"]
+	path = third_party/vlog_tb_utils
+	url = https://github.com/fusesoc/vlog_tb_utils.git

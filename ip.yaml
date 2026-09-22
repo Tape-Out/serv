@@ -1,0 +1,185 @@
+name: serv
+version: 0.1.0
+spec: '0.1'
+kind: ip
+lang: verilog
+identity:
+  slug: serv-tapeout-foreign
+  display_name: SERV
+  summary: Olof Kindgren's bit-serial RV32I core, taken as a black box.
+  category: processor
+  subcategories:
+  - riscv
+  ip_family: serv
+  integration_profile: []
+  maturity: planned
+contract:
+  version: 1
+  ctrl:
+    shape: none
+    aw: 32
+    dw: 32
+params:
+  # RESET_STRATEGY 是字符串（"MINI"／"NONE"），Verilog 把它打包成整数，
+  # 展开之后看不出本来是字符串。本版留在默认值上
+  preRegister:
+    type: int
+    default: 1
+    range: [0, 1]
+  resetPc:
+    type: int
+    default: 0
+    range: [0, 4294967295]
+  rfL2d:
+    type: int
+    default: 10
+    range: [4, 16]
+  rfWidth:
+    type: int
+    default: 2
+    range: [1, 4]
+  w:
+    type: int
+    default: 1
+    range: [1, 4]
+  withCsr:
+    type: int
+    default: 1
+    range: [0, 1]
+features:
+  align:
+    type: bool
+    default: false
+  compressed:
+    type: bool
+    default: false
+  debug:
+    type: bool
+    default: false
+  mdu:
+    type: bool
+    default: false
+emit:
+- kind: foreign
+  lang: verilog
+  top: serv_rf_top
+  rtl:
+  - third_party/serv/rtl/serv_aligner.v
+  - third_party/serv/rtl/serv_alu.v
+  - third_party/serv/rtl/serv_bufreg.v
+  - third_party/serv/rtl/serv_bufreg2.v
+  - third_party/serv/rtl/serv_compdec.v
+  - third_party/serv/rtl/serv_csr.v
+  - third_party/serv/rtl/serv_ctrl.v
+  - third_party/serv/rtl/serv_debug.v
+  - third_party/serv/rtl/serv_decode.v
+  - third_party/serv/rtl/serv_immdec.v
+  - third_party/serv/rtl/serv_mem_if.v
+  - third_party/serv/rtl/serv_rf_if.v
+  - third_party/serv/rtl/serv_rf_ram.v
+  - third_party/serv/rtl/serv_rf_ram_if.v
+  - third_party/serv/rtl/serv_rf_top.v
+  - third_party/serv/rtl/serv_state.v
+  - third_party/serv/rtl/serv_top.v
+  params:
+    ALIGN: align
+    COMPRESSED: compressed
+    DEBUG: debug
+    MDU: mdu
+    PRE_REGISTER: preRegister
+    RESET_PC: resetPc
+    RF_L2D: rfL2d
+    RF_WIDTH: rfWidth
+    W: w
+    WITH_CSR: withCsr
+  clock:
+    port: clk
+  reset:
+    port: i_rst
+    active: high
+    sync: true
+  ports:
+  # 取指与访存各一条 Wishbone。方向前缀 i_／o_ 剥掉之后才看得出成组
+  - endpoint: ibus
+    kind: transaction
+    role: manager
+    profile: wishbone
+    prefix: ibus_
+  - endpoint: dbus
+    kind: transaction
+    role: manager
+    profile: wishbone
+    prefix: dbus_
+  # 乘除法单元的外接口，mdu 打开时才有意义
+  - endpoint: ext
+    kind: transaction
+    role: manager
+    profile: serv-mdu
+    prefix: ext_
+  - endpoint: pins
+    kind: physical
+    type: ServPins
+    map:
+      timerIrq: i_timer_irq
+      mduValid: o_mdu_valid
+  limits:
+  - 位串行：一条指令要走 W 位一拍，吞吐换面积
+  - RESET_STRATEGY 是字符串参数，本版留在默认值 "MINI"
+test:
+  # 上游自己的测试台。它测的是 servant（SoC），参数名与 serv_rf_top 对不上，
+  # 所以这里自带一份映射；hex 是上游预编译好的，不需要 RISC-V 工具链
+  upstream:
+  - name: hello
+    files:
+    - third_party/vlog_tb_utils/vlog_functions.v
+    - third_party/vlog_tb_utils/vlog_tb_utils.v
+    - third_party/serv/bench/uart_decoder.v
+    - third_party/serv/bench/servant_sim.v
+    - third_party/serv/bench/servant_tb.v
+    - third_party/serv/servant/servant.v
+    - third_party/serv/servant/servant_mux.v
+    - third_party/serv/servant/servant_ram.v
+    - third_party/serv/servant/servant_timer.v
+    - third_party/serv/servant/servant_gpio.v
+    - third_party/serv/servile/servile.v
+    - third_party/serv/servile/servile_arbiter.v
+    - third_party/serv/servile/servile_mux.v
+    - third_party/serv/servile/servile_rf_mem_if.v
+    - third_party/serv/rtl/serv_aligner.v
+    - third_party/serv/rtl/serv_alu.v
+    - third_party/serv/rtl/serv_bufreg.v
+    - third_party/serv/rtl/serv_bufreg2.v
+    - third_party/serv/rtl/serv_compdec.v
+    - third_party/serv/rtl/serv_csr.v
+    - third_party/serv/rtl/serv_ctrl.v
+    - third_party/serv/rtl/serv_debug.v
+    - third_party/serv/rtl/serv_decode.v
+    - third_party/serv/rtl/serv_immdec.v
+    - third_party/serv/rtl/serv_mem_if.v
+    - third_party/serv/rtl/serv_rf_if.v
+    - third_party/serv/rtl/serv_rf_ram.v
+    - third_party/serv/rtl/serv_rf_ram_if.v
+    - third_party/serv/rtl/serv_rf_top.v
+    - third_party/serv/rtl/serv_state.v
+    - third_party/serv/rtl/serv_top.v
+    dut: servant_tb
+    params:
+      width: w
+      with_csr: withCsr
+    fixed:
+      memfile: '"third_party/serv/sw/hello_uart.hex"'
+      memsize: 8192
+    # 光「仿真结束了」不算过：要看串口真的把这句打出来
+    expect: Hi, I'm Servant!
+    timeout: 120
+    # 上游预编译的 hex 是按 W=1 的时序编的：W 变了，软件里那套位敲串口的延时
+    # 就与解码器的波特率对不上，打出来是乱码。别的档照样展开、照样核对声明，
+    # 只是这份固件不适用
+    when:
+      w: 1
+  noarea:
+  - resetPc
+  - rfL2d
+targets:
+  foreign:
+    driver: foreign
